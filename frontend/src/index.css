@@ -1,0 +1,34 @@
+:root { --bg:#0f0f12; --card:#17171c; --muted:#a6a6b0; --text:#fff; --line:#24242a; --accent:#ff4747; }
+*{box-sizing:border-box} html,body,#root{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Helvetica Neue,Arial,Noto Sans}
+.wrap{max-width:1200px;margin:0 auto;padding:24px}
+.title{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.title h1{margin:0;font-size:20px;font-weight:600;letter-spacing:.2px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.toolbar input,.toolbar button{background:var(--card);color:var(--text);border:1px solid var(--line);padding:8px 10px;border-radius:10px}
+.toolbar button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.kanban{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;min-height:60vh}
+.col h3{margin:6px 6px 10px;font-size:14px;font-weight:600;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+.list{display:flex;flex-direction:column;gap:10px}
+.card{border:1px solid var(--line);border-radius:12px;padding:10px;background:#1b1b22;display:flex;flex-direction:column;gap:8px}
+.card .top{display:flex;justify-content:space-between;gap:8px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{background:#22222a;color:#cfcfd6;border:1px solid #2a2a33;padding:2px 8px;border-radius:999px;font-size:11px}
+.muted{color:var(--muted);font-size:12px}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.btn{background:#23232a;color:#fff;border:1px solid #2a2a33;border-radius:10px;padding:6px 8px;font-size:12px;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}
+.btn.sell{background:#1f2a1f;border-color:#274027}
+.btn.forward{background:#222232;border-color:#2c2c46}
+.btn.attend{background:#1e2a34;border-color:#2b4353}
+.btn.lose{background:#3a2222;border-color:#553333}
+.footer{margin-top:8px;display:flex;justify-content:space-between;align-items:center}
+.pill{padding:2px 8px;border-radius:999px;background:#22222a;border:1px solid #2a2a33;font-size:11px;color:#c9c9d1}
+@media (max-width:1024px){.kanban{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.kanban{grid-template-columns:1fr}}
+.tabs { display:flex; gap:8px; flex-wrap:wrap }
+.tab { padding:8px 10px; border:1px solid var(--line); background:var(--card); border-radius:10px; color:var(--text); text-decoration:none; font-size:13px }
+.tab.active { background: var(--accent); border-color: var(--accent); color:#fff }
+.input { width:100%; background:#23232a; color:#fff; border:1px solid #2a2a33; border-radius:10px; padding:8px 10px }
+.btn.primary { background: var(--accent); border-color: var(--accent); color:#fff }

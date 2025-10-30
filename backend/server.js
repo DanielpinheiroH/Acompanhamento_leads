@@ -12,7 +12,7 @@ const PORT = process.env.PORT || 8000
 const DB_PATH = process.env.DB_PATH || './acompanhamento.db'
 
 // ============================
-/* DB (SQLite) e schema */
+// DB (SQLite) e schema
 // ============================
 const db = new Database(DB_PATH)
 db.pragma('journal_mode = WAL')
@@ -79,7 +79,7 @@ CREATE INDEX IF NOT EXISTS idx_eventos_lead ON eventos(lead_id);
 `)
 
 // ============================
-/* App & helpers */
+// App & helpers
 // ============================
 const app = express()
 app.use(helmet())
@@ -88,9 +88,8 @@ app.use(express.json({ limit: '1mb' }))
 app.use(morgan('dev'))
 
 function nowISO() {
-  return new Date().toISOString().replace('T', ' ').slice(0, 19) // "YYYY-MM-DD HH:MM:SS"
+  return new Date().toISOString().replace('T', ' ').slice(0, 19)
 }
-
 function getLeadOr404(id) {
   const lead = db.prepare(`SELECT * FROM leads WHERE id = ?`).get(id)
   if (!lead) {
@@ -100,13 +99,11 @@ function getLeadOr404(id) {
   }
   return lead
 }
-
 function addEvento(leadId, tipo, dados = null, autor = null) {
   db.prepare(
     `INSERT INTO eventos (lead_id, tipo, dados, autor, criado_em) VALUES (?, ?, ?, ?, ?)`
   ).run(leadId, tipo, dados ? JSON.stringify(dados) : null, autor, nowISO())
 }
-
 function touchLead(id) {
   db.prepare(`UPDATE leads SET atualizado_em = ? WHERE id = ?`).run(nowISO(), id)
 }
@@ -272,15 +269,15 @@ app.get('/leads', (req, res, next) => {
     const pageSize = Math.min(Math.max(parseInt(req.query.page_size || '20', 10), 1), 200)
     const offset = (page - 1) * pageSize
 
-    // ordenação
-    const sortable = new Set(['criado_em', 'atualizado_em', 'encaminhado_em', 'atendido_em', 'vendido_em'])
-    const sort = sortable.has(String(req.query.sort || 'atualizado_em')) ? String(req.query.sort) : 'atualizado_em'
+    // ordenação (robusta)
+    const sortable = new Set(['criado_em','atualizado_em','encaminhado_em','atendido_em','vendido_em'])
+    const sortCandidate = String(req.query.sort || 'atualizado_em')
+    const sort = sortable.has(sortCandidate) ? sortCandidate : 'atualizado_em'
     const order = String(req.query.order || 'desc').toLowerCase() === 'asc' ? 'ASC' : 'DESC'
 
     // filtros
     let where = `WHERE 1=1`
     const args = []
-
     if (etapa) { where += ` AND etapa = ?`; args.push(String(etapa)) }
     if (executivo) { where += ` AND executivo = ?`; args.push(String(executivo)) }
     if (gestor) { where += ` AND gestor = ?`; args.push(String(gestor)) }
@@ -331,7 +328,7 @@ app.get('/leads/:id/interacoes', (req, res, next) => {
   } catch (e) { next(e) }
 })
 
-// Timeline de eventos (auditoria)
+// Timeline (auditoria)
 app.get('/leads/:id/timeline', (req, res, next) => {
   try {
     const { id } = req.params
@@ -379,25 +376,23 @@ app.get('/sla/abertos', (_req, res, next) => {
 })
 
 // ============================
-// Listas auxiliares (para filtros no front)
+// Listas auxiliares
 // ============================
 app.get('/executivos', (_req, res) => {
   const rows = db.prepare(`SELECT DISTINCT executivo FROM leads WHERE executivo IS NOT NULL AND executivo <> '' ORDER BY executivo`).all()
   res.json(rows.map(r => r.executivo))
 })
-
 app.get('/gestores', (_req, res) => {
   const rows = db.prepare(`SELECT DISTINCT gestor FROM leads WHERE gestor IS NOT NULL AND gestor <> '' ORDER BY gestor`).all()
   res.json(rows.map(r => r.gestor))
 })
-
 app.get('/origens', (_req, res) => {
   const rows = db.prepare(`SELECT DISTINCT origem FROM leads WHERE origem IS NOT NULL AND origem <> '' ORDER BY origem`).all()
   res.json(rows.map(r => r.origem))
 })
 
 // ============================
-// Seed (opcional para testes rápidos)
+// Seed (opcional)
 // ============================
 app.post('/dev/seed', (_req, res, next) => {
   try {
@@ -434,6 +429,7 @@ app.post('/dev/seed', (_req, res, next) => {
 // Error handler
 // ============================
 app.use((err, _req, res, _next) => {
+  console.error('ERRO:', err) // loga no console para debug
   const status = err.status || 500
   res.status(status).json({ error: err.message || 'Erro interno' })
 })
