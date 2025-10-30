@@ -1,16 +1,16 @@
 import React, { useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { createLead, seed } from './api'
+import { Link, NavLink, Outlet } from 'react-router-dom'
+import { seed } from './api'
+import CreateLeadModal from './components/CreateLeadModal'
 
 export default function App() {
   const [q, setQ] = useState('')
-  const navigate = useNavigate()
+  const [openCreate, setOpenCreate] = useState(false)
 
-  async function quickNewLead() {
-    const nome = window.prompt('Nome do lead:')
-    if (!nome) return
-    await createLead({ nome, origem: 'Manual', sla_horas_atendimento: 24 })
-    // permanece na página atual; o componente da página recarrega sua lista
+  function sendSearch() {
+    window.dispatchEvent(new CustomEvent('leads:search', { detail: { q } }))
+  }
+  function refreshLists() {
     window.dispatchEvent(new CustomEvent('leads:refresh'))
   }
 
@@ -26,8 +26,8 @@ export default function App() {
           <NavLink to="/perdido" className={({isActive})=>isActive?'tab active':'tab'}>Perdido</NavLink>
         </nav>
         <div style={{display:'flex', gap:8}}>
-          <button className="btn" onClick={async()=>{ await seed(); window.dispatchEvent(new CustomEvent('leads:refresh')); }}>Popular</button>
-          <button className="btn primary" onClick={quickNewLead}>+ Criar</button>
+          <button className="btn" onClick={async()=>{ await seed(); refreshLists() }}>Popular</button>
+          <button className="btn primary" onClick={()=>setOpenCreate(true)}>+ Criar</button>
         </div>
       </header>
 
@@ -36,12 +36,19 @@ export default function App() {
           placeholder="Buscar por nome/email/empresa/tags"
           value={q}
           onChange={e=>setQ(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') window.dispatchEvent(new CustomEvent('leads:search', { detail: { q } })) }}
+          onKeyDown={e => { if (e.key === 'Enter') sendSearch() }}
         />
-        <button onClick={() => window.dispatchEvent(new CustomEvent('leads:search', { detail: { q } }))}>Buscar</button>
+        <button onClick={sendSearch}>Buscar</button>
       </div>
 
       <Outlet />
+
+      {/* Modal de criação */}
+      <CreateLeadModal
+        open={openCreate}
+        onClose={()=>setOpenCreate(false)}
+        onCreated={refreshLists}
+      />
     </div>
   )
 }
