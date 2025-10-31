@@ -1,3 +1,4 @@
+// server.js
 import 'dotenv/config'
 import express from 'express'
 import helmet from 'helmet'
@@ -80,21 +81,31 @@ CREATE INDEX IF NOT EXISTS idx_eventos_lead ON eventos(lead_id);
 
 // === MIGRAÇÃO DE COLUNAS NOVAS (idempotente) ===
 function addLeadColumnIfMissing(colName, ddl) {
-  const cols = db.prepare(`PRAGMA table_info(leads)`).all();
-  const exists = cols.some(c => c.name === colName);
-  if (!exists) db.exec(`ALTER TABLE leads ADD COLUMN ${ddl}`);
+  const cols = db.prepare(`PRAGMA table_info(leads)`).all()
+  const exists = cols.some(c => c.name === colName)
+  if (!exists) db.exec(`ALTER TABLE leads ADD COLUMN ${ddl}`)
 }
-addLeadColumnIfMissing('cargo',               `cargo TEXT`);
-addLeadColumnIfMissing('produto_desejado',    `produto_desejado TEXT`);
-addLeadColumnIfMissing('data_desejada',       `data_desejada TEXT`);    // YYYY-MM-DD
-addLeadColumnIfMissing('horario_desejado',    `horario_desejado TEXT`); // HH:MM
+
+// Novas colunas funcionais
+addLeadColumnIfMissing('cargo',               `cargo TEXT`)
+addLeadColumnIfMissing('produto_desejado',    `produto_desejado TEXT`)
+addLeadColumnIfMissing('data_desejada',       `data_desejada TEXT`)    // YYYY-MM-DD
+addLeadColumnIfMissing('horario_desejado',    `horario_desejado TEXT`) // HH:MM
+
+// ✅ Garantir que 'atualizado_em' exista mesmo em DBs antigos
+addLeadColumnIfMissing('atualizado_em',       `atualizado_em TEXT DEFAULT (datetime('now'))`)
+db.exec(`UPDATE leads SET atualizado_em = COALESCE(atualizado_em, criado_em, datetime('now')) WHERE atualizado_em IS NULL`)
 
 // ============================
 // App & helpers
 // ============================
 const app = express()
 app.use(helmet())
-app.use(cors())
+app.use(cors({
+  origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+  methods: ['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}))
 app.use(express.json({ limit: '1mb' }))
 app.use(morgan('dev'))
 
@@ -359,7 +370,14 @@ app.get('/leads', (req, res, next) => {
     if (gestor) { where += ` AND gestor = ?`; args.push(String(gestor)) }
     if (origem) { where += ` AND origem = ?`; args.push(String(origem)) }
     if (q) {
-      where += ` AND (nome LIKE ? OR email LIKE ? OR empresa LIKE ? OR tags LIKE ? OR cargo LIKE ? OR produto_desejado LIKE ?)`
+      where += ` AND (
+        COALESCE(nome,'') LIKE ? OR
+        COALESCE(email,'') LIKE ? OR
+        COALESCE(empresa,'') LIKE ? OR
+        COALESCE(tags,'') LIKE ? OR
+        COALESCE(cargo,'') LIKE ? OR
+        COALESCE(produto_desejado,'') LIKE ?
+      )`
       const like = `%${q}%`
       args.push(like, like, like, like, like, like)
     }
@@ -468,7 +486,7 @@ app.get('/origens', (_req, res) => {
 })
 
 // ============================
-// Seed (opcional)
+// Seed (opcional, idempotente)
 // ============================
 app.post('/dev/seed', (_req, res, next) => {
   try {
@@ -487,12 +505,17 @@ app.post('/dev/seed', (_req, res, next) => {
     })
     tx(leads)
 
-    // uma venda pra exemplo
+    // uma venda pra exemplo (sem quebrar UNIQUE)
     const leadAtendido = db.prepare(`SELECT id FROM leads WHERE etapa='Atendido' LIMIT 1`).get()
     if (leadAtendido) {
       const id = leadAtendido.id
-      db.prepare(`INSERT INTO vendas (lead_id, valor, produto, status_pagamento, responsavel_fechamento) VALUES (?, ?, ?, ?, ?)`)
-        .run(id, 3500, 'Plano Semestral', 'pago', 'Rafael')
+      const existe = db.prepare(`SELECT 1 FROM vendas WHERE lead_id = ?`).get(id)
+      if (!existe) {
+        db.prepare(`
+          INSERT INTO vendas (lead_id, valor, produto, status_pagamento, responsavel_fechamento)
+          VALUES (?, ?, ?, ?, ?)
+        `).run(id, 3500, 'Plano Semestral', 'pago', 'Rafael')
+      }
       db.prepare(`UPDATE leads SET etapa='Vendido', vendido_em=?, atualizado_em=? WHERE id = ?`).run(now, now, id)
       addEvento(id, 'VENDIDO', { valor: 3500, produto: 'Plano Semestral' }, 'Rafael')
     }
@@ -502,12 +525,31 @@ app.post('/dev/seed', (_req, res, next) => {
 })
 
 // ============================
-// Error handler
+// Diagnóstico rápido
+// ============================
+app.get('/__diag', (_req, res) => {
+  try {
+    const cols = db.prepare(`PRAGMA table_info(leads)`).all()
+    const cnt = db.prepare(`SELECT COUNT(*) as c FROM leads`).get()?.c || 0
+    const sample = db.prepare(`SELECT id, nome, etapa, atualizado_em, cargo, produto_desejado FROM leads ORDER BY id DESC LIMIT 5`).all()
+    res.json({ ok: true, cols, count: cnt, sample })
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e && e.message || e) })
+  }
+})
+
+// ============================
+// Error handler (verboso)
 // ============================
 app.use((err, _req, res, _next) => {
-  console.error('ERRO:', err)
   const status = err.status || 500
-  res.status(status).json({ error: err.message || 'Erro interno' })
+  const body = {
+    error: err?.message || 'Erro interno',
+    status,
+    stack: process.env.NODE_ENV === 'production' ? undefined : (err?.stack || null),
+  }
+  console.error('ERRO:', body)
+  res.status(status).json(body)
 })
 
 // ============================
