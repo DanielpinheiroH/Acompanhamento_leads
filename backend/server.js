@@ -78,6 +78,17 @@ CREATE INDEX IF NOT EXISTS idx_interacoes_lead ON interacoes(lead_id);
 CREATE INDEX IF NOT EXISTS idx_eventos_lead ON eventos(lead_id);
 `)
 
+// === MIGRAÇÃO DE COLUNAS NOVAS (idempotente) ===
+function addLeadColumnIfMissing(colName, ddl) {
+  const cols = db.prepare(`PRAGMA table_info(leads)`).all();
+  const exists = cols.some(c => c.name === colName);
+  if (!exists) db.exec(`ALTER TABLE leads ADD COLUMN ${ddl}`);
+}
+addLeadColumnIfMissing('cargo',               `cargo TEXT`);
+addLeadColumnIfMissing('produto_desejado',    `produto_desejado TEXT`);
+addLeadColumnIfMissing('data_desejada',       `data_desejada TEXT`);    // YYYY-MM-DD
+addLeadColumnIfMissing('horario_desejado',    `horario_desejado TEXT`); // HH:MM
+
 // ============================
 // App & helpers
 // ============================
@@ -112,11 +123,11 @@ function touchLead(id) {
 // Healthcheck
 // ============================
 app.get('/', (_req, res) => {
-  res.json({ ok: true, name: 'Acompanhamento de Leads API', version: '0.3.0' })
+  res.json({ ok: true, name: 'Acompanhamento de Leads API', version: '0.4.0' })
 })
 
 // ============================
-// 1) RECEBER LEAD
+// 1) RECEBER LEAD (com cargo/produto/data/horário)
 // ============================
 app.post('/leads', (req, res, next) => {
   try {
@@ -128,19 +139,84 @@ app.post('/leads', (req, res, next) => {
       origem = null,
       tags = null,
       sla_horas_atendimento = null,
+      cargo = null,
+      produto_desejado = null,
+      data_desejada = null,     // "YYYY-MM-DD"
+      horario_desejado = null,  // "HH:MM"
       autor = null
     } = req.body || {}
 
     if (!nome) return res.status(400).json({ error: 'nome é obrigatório' })
 
-    const info = db.prepare(`
-      INSERT INTO leads (nome, telefone, email, empresa, origem, tags, sla_horas_atendimento, etapa, criado_em, atualizado_em)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'Recebido', ?, ?)
-    `).run(nome, telefone, email, empresa, origem, tags, sla_horas_atendimento, nowISO(), nowISO())
+    const sql = `
+      INSERT INTO leads (
+        nome, telefone, email, empresa, origem, tags, sla_horas_atendimento,
+        cargo, produto_desejado, data_desejada, horario_desejado,
+        etapa, criado_em, atualizado_em
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Recebido', ?, ?)
+    `
+    const params = [
+      nome, telefone, email, empresa, origem, tags, sla_horas_atendimento,
+      cargo, produto_desejado, data_desejada, horario_desejado,
+      nowISO(), nowISO()
+    ]
+    const info = db.prepare(sql).run(...params)
 
-    addEvento(info.lastInsertRowid, 'CRIADO', { origem, tags, sla_horas_atendimento }, autor)
+    addEvento(
+      info.lastInsertRowid,
+      'CRIADO',
+      { origem, tags, sla_horas_atendimento, cargo, produto_desejado, data_desejada, horario_desejado },
+      autor
+    )
+
     const lead = db.prepare(`SELECT * FROM leads WHERE id = ?`).get(info.lastInsertRowid)
     res.status(201).json(lead)
+  } catch (e) { next(e) }
+})
+
+// ============================
+// 1.1) EDITAR LEAD (PUT /leads/:id)
+// ============================
+app.put('/leads/:id', (req, res, next) => {
+  try {
+    const { id } = req.params
+    getLeadOr404(id)
+
+    const {
+      nome,
+      telefone = null,
+      email = null,
+      empresa = null,
+      origem = null,
+      tags = null,
+      sla_horas_atendimento = null,
+      cargo = null,
+      produto_desejado = null,
+      data_desejada = null,     // "YYYY-MM-DD"
+      horario_desejado = null,  // "HH:MM"
+      autor = null
+    } = req.body || {}
+
+    if (!nome) return res.status(400).json({ error: 'nome é obrigatório' })
+
+    const sql = `
+      UPDATE leads SET
+        nome = ?, telefone = ?, email = ?, empresa = ?, origem = ?, tags = ?,
+        sla_horas_atendimento = ?, cargo = ?, produto_desejado = ?, data_desejada = ?, horario_desejado = ?,
+        atualizado_em = ?
+      WHERE id = ?
+    `
+    db.prepare(sql).run(
+      nome, telefone, email, empresa, origem, tags,
+      sla_horas_atendimento, cargo, produto_desejado, data_desejada, horario_desejado,
+      nowISO(), id
+    )
+
+    addEvento(id, 'ATUALIZADO', { nome, telefone, email, empresa, origem, tags, sla_horas_atendimento, cargo, produto_desejado, data_desejada, horario_desejado }, autor)
+
+    const lead = db.prepare(`SELECT * FROM leads WHERE id = ?`).get(id)
+    res.json(lead)
   } catch (e) { next(e) }
 })
 
@@ -283,9 +359,9 @@ app.get('/leads', (req, res, next) => {
     if (gestor) { where += ` AND gestor = ?`; args.push(String(gestor)) }
     if (origem) { where += ` AND origem = ?`; args.push(String(origem)) }
     if (q) {
-      where += ` AND (nome LIKE ? OR email LIKE ? OR empresa LIKE ? OR tags LIKE ?)`
+      where += ` AND (nome LIKE ? OR email LIKE ? OR empresa LIKE ? OR tags LIKE ? OR cargo LIKE ? OR produto_desejado LIKE ?)`
       const like = `%${q}%`
-      args.push(like, like, like, like)
+      args.push(like, like, like, like, like, like)
     }
 
     const total = db.prepare(`SELECT COUNT(*) as c FROM leads ${where}`).get(...args)?.c || 0
@@ -429,7 +505,7 @@ app.post('/dev/seed', (_req, res, next) => {
 // Error handler
 // ============================
 app.use((err, _req, res, _next) => {
-  console.error('ERRO:', err) // loga no console para debug
+  console.error('ERRO:', err)
   const status = err.status || 500
   res.status(status).json({ error: err.message || 'Erro interno' })
 })

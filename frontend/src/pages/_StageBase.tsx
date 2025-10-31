@@ -3,10 +3,11 @@ import type { Etapa, Lead } from '../types'
 import { listLeads, forwardLead, attendLead, sellLead, loseLead } from '../api'
 import LeadCard from '../components/LeadCard'
 import Modal from '../components/Modal'
+import EditLeadModal from '../components/EditLeadModal'
 
 export default function StageBase({
   etapa,
-  registerMode, // 'encaminhar' | 'atender' | 'vender'
+  registerMode, // 'encaminhar' | 'atender' | 'vender' | 'none'
   title,
 }:{
   etapa: Etapa
@@ -17,8 +18,12 @@ export default function StageBase({
   const [loading, setLoading] = useState(false)
   const [q, setQ] = useState<string>('')
 
-  // Form states (compartilhados pelos modais)
-  const [open, setOpen] = useState<null | { type:'edit'|'register'|'lose', lead: Lead }>(null)
+  // Editar (geral)
+  const [openEdit, setOpenEdit] = useState(false)
+  const [editing, setEditing] = useState<Lead | null>(null)
+
+  // Registrar / Perder (contextuais)
+  const [open, setOpen] = useState<null | { type:'register'|'lose', lead: Lead }>(null)
   const [gestor, setGestor] = useState(''); const [executivo, setExecutivo] = useState(''); const [sla, setSla] = useState<number>(24)
   const [attDesc, setAttDesc] = useState('Contato inicial')
   const [valor, setValor] = useState('3500'); const [produto, setProduto] = useState('Plano'); const [status, setStatus] = useState('pago')
@@ -43,27 +48,16 @@ export default function StageBase({
   }, [etapa])
 
   // abrir modais
-  function editLead(l: Lead) {
-    setGestor(l.gestor || ''); setExecutivo(l.executivo || ''); setSla(l.sla_horas_atendimento ?? 24)
-    setOpen({ type:'edit', lead:l })
-  }
+  function openEditLead(l: Lead) { setEditing(l); setOpenEdit(true) }
   function registerLead(l: Lead) {
     if (registerMode === 'encaminhar') { setGestor(l.gestor || ''); setExecutivo(l.executivo || ''); setSla(l.sla_horas_atendimento ?? 24) }
     if (registerMode === 'atender') { setAttDesc('Contato inicial') }
     if (registerMode === 'vender') { setValor('3500'); setProduto('Plano'); setStatus('pago') }
     setOpen({ type:'register', lead:l })
   }
-  function lose(l: Lead) {
-    setMotivo('Sem orçamento'); setObservacao(''); setOpen({ type:'lose', lead:l })
-  }
+  function lose(l: Lead) { setMotivo('Sem orçamento'); setObservacao(''); setOpen({ type:'lose', lead:l }) }
 
-  // submits
-  async function submitEdit() {
-    if (!open) return
-    // “editar” aqui faz sentido como ajuste de encaminhamento (gestor/executivo/SLA)
-    await forwardLead(open.lead.id, { gestor, executivo, sla_horas_atendimento: Number(sla || 24) })
-    setOpen(null); await load()
-  }
+  // submits registrar
   async function submitRegister() {
     if (!open) return
     if (registerMode === 'encaminhar') {
@@ -95,7 +89,7 @@ export default function StageBase({
                 <div key={l.id}>
                   <LeadCard
                     lead={l}
-                    onEdit={editLead}
+                    onEdit={openEditLead}
                     onRegister={registerLead}
                     onLose={registerMode === 'vender' ? lose : undefined}
                   />
@@ -105,19 +99,6 @@ export default function StageBase({
           </div>
         </div>
       )}
-
-      {/* Modal editar (ajuste encaminhamento) */}
-      <Modal
-        open={!!open && open.type==='edit'}
-        title={`Editar — ${open?.lead.nome || ''}`}
-        onClose={()=>setOpen(null)}
-        onSubmit={submitEdit}
-        submitLabel="Salvar"
-      >
-        <label>Gestor<br/><input className="input" value={gestor} onChange={e=>setGestor(e.target.value)} placeholder="Quem encaminha" /></label>
-        <label>Executivo<br/><input className="input" value={executivo} onChange={e=>setExecutivo(e.target.value)} placeholder="Responsável pela venda" /></label>
-        <label>SLA (horas)<br/><input className="input" type="number" value={sla} onChange={e=>setSla(Number(e.target.value))} /></label>
-      </Modal>
 
       {/* Modal registrar (contextual) */}
       <Modal
@@ -171,6 +152,14 @@ export default function StageBase({
         <label>Motivo<br/><input className="input" value={motivo} onChange={e=>setMotivo(e.target.value)} placeholder="Sem orçamento" /></label>
         <label>Observação (opcional)<br/><input className="input" value={observacao} onChange={e=>setObservacao(e.target.value)} placeholder="Detalhes" /></label>
       </Modal>
+
+      {/* Modal editar (geral) */}
+      <EditLeadModal
+        open={openEdit}
+        lead={editing}
+        onClose={()=>setOpenEdit(false)}
+        onUpdated={()=>load()}
+      />
     </section>
   )
 }

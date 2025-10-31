@@ -20,12 +20,20 @@ export default function CreateLeadModal({ open, onClose, onCreated }: Props) {
   const [tags, setTags] = useState('')
   const [sla, setSla] = useState<number | ''>(24)
 
-  // sugestões de origem
+  // 👇 novos campos
+  const [cargo, setCargo] = useState('')
+  const [produto, setProduto] = useState('')
+  const [dataDesejada, setDataDesejada] = useState('')     // YYYY-MM-DD
+  const [horarioDesejado, setHorarioDesejado] = useState('') // HH:MM
+
+  // sugestões
   const [origens, setOrigens] = useState<string[]>([])
+  const [produtosSugestoes] = useState<string[]>([
+    'Plano Mensal', 'Plano Trimestral', 'Plano Semestral', 'Plano Anual', 'Patrocínio', 'Mídia Avulsa'
+  ])
 
   useEffect(() => {
     if (!open) return
-    // carrega opções pré-existentes como sugestões
     API.get<string[]>('/origens').then(r => setOrigens(r.data ?? [])).catch(() => {})
   }, [open])
 
@@ -37,6 +45,10 @@ export default function CreateLeadModal({ open, onClose, onCreated }: Props) {
     setOrigem('')
     setTags('')
     setSla(24)
+    setCargo('')
+    setProduto('')
+    setDataDesejada('')
+    setHorarioDesejado('')
   }
 
   async function handleSubmit() {
@@ -54,6 +66,11 @@ export default function CreateLeadModal({ open, onClose, onCreated }: Props) {
         origem: origem.trim() || undefined,
         tags: tags.trim() || undefined,
         sla_horas_atendimento: typeof sla === 'number' ? sla : 24,
+        // 👇 envia os novos campos
+        cargo: cargo.trim() || undefined,
+        produto_desejado: produto.trim() || undefined,
+        data_desejada: dataDesejada || undefined,
+        horario_desejado: horarioDesejado || undefined,
       })
       reset()
       onClose()
@@ -101,6 +118,26 @@ export default function CreateLeadModal({ open, onClose, onCreated }: Props) {
 
         <label>SLA (horas para atendimento)<br/>
           <input className="input" type="number" min={1} value={sla} onChange={e=>setSla(Number(e.target.value) || '')} />
+        </label>
+
+        {/* ====== Novos campos ====== */}
+        <label>Cargo<br/>
+          <input className="input" value={cargo} onChange={e=>setCargo(e.target.value)} placeholder="Diretor, Comprador, Marketing..." />
+        </label>
+
+        <label>Produto desejado<br/>
+          <input list="produtos-list" className="input" value={produto} onChange={e=>setProduto(e.target.value)} placeholder="Plano, Patrocínio, ..."/>
+          <datalist id="produtos-list">
+            {produtosSugestoes.map((p, i) => <option key={i} value={p} />)}
+          </datalist>
+        </label>
+
+        <label>Data <br/>
+          <input className="input" type="date" value={dataDesejada} onChange={e=>setDataDesejada(e.target.value)} />
+        </label>
+
+        <label>Horário <br/>
+          <input className="input" type="time" value={horarioDesejado} onChange={e=>setHorarioDesejado(e.target.value)} />
         </label>
       </div>
     </Modal>
