@@ -1,42 +1,161 @@
-:root { --bg:#0f0f12; --card:#17171c; --muted:#a6a6b0; --text:#fff; --line:#24242a; --accent:#ff4747; }
-*{box-sizing:border-box} html,body,#root{height:100%}
-body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Helvetica Neue,Arial,Noto Sans}
-.wrap{max-width:1200px;margin:0 auto;padding:24px}
-.title{display:flex;align-items:center;gap:12px;margin-bottom:20px}
-.title h1{margin:0;font-size:20px;font-weight:600;letter-spacing:.2px}
-.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.toolbar input,.toolbar button{background:var(--card);color:var(--text);border:1px solid var(--line);padding:8px 10px;border-radius:10px}
-.toolbar button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.kanban{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.col{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;min-height:60vh}
-.col h3{margin:6px 6px 10px;font-size:14px;font-weight:600;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
-.list{display:flex;flex-direction:column;gap:10px}
-.card{border:1px solid var(--line);border-radius:12px;padding:10px;background:#1b1b22;display:flex;flex-direction:column;gap:8px}
-.card .top{display:flex;justify-content:space-between;gap:8px}
-.tags{display:flex;gap:6px;flex-wrap:wrap}
-.tag{background:#22222a;color:#cfcfd6;border:1px solid #2a2a33;padding:2px 8px;border-radius:999px;font-size:11px}
-.muted{color:var(--muted);font-size:12px}
-.actions{display:flex;gap:6px;flex-wrap:wrap}
-.btn{background:#23232a;color:#fff;border:1px solid #2a2a33;border-radius:10px;padding:6px 8px;font-size:12px;cursor:pointer}
-.btn:hover{filter:brightness(1.1)}
-.btn.sell{background:#1f2a1f;border-color:#274027}
-.btn.forward{background:#222232;border-color:#2c2c46}
-.btn.attend{background:#1e2a34;border-color:#2b4353}
-.btn.lose{background:#3a2222;border-color:#553333}
-.footer{margin-top:8px;display:flex;justify-content:space-between;align-items:center}
-.pill{padding:2px 8px;border-radius:999px;background:#22222a;border:1px solid #2a2a33;font-size:11px;color:#c9c9d1}
-@media (max-width:1024px){.kanban{grid-template-columns:1fr 1fr}}
-@media (max-width:640px){.kanban{grid-template-columns:1fr}}
+:root {
+  --bg:#0f0f12;
+  --card:#17171c;
+  --muted:#a6a6b0;
+  --text:#fff;
+  --line:#24242a;
+  --accent:#ff4747;
+
+  /* derivados */
+  --surface-1:#1b1b22;
+  --surface-2:#20202a;
+  --shadow:0 6px 18px rgba(0,0,0,.35);
+}
+
+*{ box-sizing:border-box }
+html,body,#root{ height:100% }
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Helvetica Neue,Arial,Noto Sans;
+  -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+}
+a{ color:inherit }
+
+/* ======= layout ======= */
+.wrap{ max-width:1200px; margin:0 auto; padding:24px }
+.title{ display:flex; align-items:center; gap:12px; margin-bottom:20px }
+.title h1{ margin:0; font-size:20px; font-weight:600; letter-spacing:.2px }
+
+/* ======= toolbar ======= */
+.toolbar{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px }
+.toolbar input,.toolbar button{
+  background:var(--card); color:var(--text);
+  border:1px solid var(--line); padding:8px 10px; border-radius:10px;
+}
+.toolbar button.primary{ background:var(--accent); border-color:var(--accent); color:#fff }
+
+/* ======= navegação ======= */
 .tabs { display:flex; gap:8px; flex-wrap:wrap }
-.tab { padding:8px 10px; border:1px solid var(--line); background:var(--card); border-radius:10px; color:var(--text); text-decoration:none; font-size:13px }
+.tab {
+  padding:8px 10px; border:1px solid var(--line);
+  background:var(--card); border-radius:10px; color:var(--text);
+  text-decoration:none; font-size:13px; transition:filter .15s ease, background .15s ease;
+}
+.tab:hover{ filter:brightness(1.08) }
 .tab.active { background: var(--accent); border-color: var(--accent); color:#fff }
-.input { width:100%; background:#23232a; color:#fff; border:1px solid #2a2a33; border-radius:10px; padding:8px 10px }
-.btn.primary { background: var(--accent); border-color: var(--accent); color:#fff }
+
+/* ======= inputs / botões ======= */
+.input {
+  width:100%; background:#23232a; color:#fff;
+  border:1px solid #2a2a33; border-radius:10px; padding:8px 10px;
+  outline:none; transition:border-color .15s ease, box-shadow .15s ease;
+}
+.input:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(255,71,71,.15);
+}
+
+.btn{
+  background:#23232a; color:#fff; border:1px solid #2a2a33;
+  border-radius:10px; padding:8px 10px; font-size:12px;
+  cursor:pointer; transition:transform .05s ease, filter .15s ease, border-color .15s ease, background .15s ease;
+}
+.btn:hover{ filter:brightness(1.08) }
+.btn:active{ transform:translateY(1px) }
+.btn.primary{ background:var(--accent); border-color:var(--accent); color:#fff }
+.btn.ghost{ background:transparent; border-color:var(--line) }
+.btn.danger{ background:#3a2222; border-color:#553333 }
+
+/* ======= grade kanban ======= */
+.kanban{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px }
+.col{
+  background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:10px; display:flex; flex-direction:column; min-height:60vh;
+}
+.col h3{
+  margin:6px 6px 10px; font-size:14px; font-weight:600; color:var(--muted);
+  display:flex; justify-content:space-between; align-items:center;
+}
+.list{ display:flex; flex-direction:column; gap:10px }
+@media (max-width:1024px){ .kanban{ grid-template-columns:1fr 1fr } }
+@media (max-width:640px){ .kanban{ grid-template-columns:1fr } }
+
+/* ======= cartões / painéis ======= */
+.card{
+  border:1px solid var(--line); border-radius:12px; padding:12px 12px;
+  background:var(--surface-1); display:flex; flex-direction:column; gap:10px;
+  box-shadow:var(--shadow);
+}
+.panel{
+  border:1px solid var(--line); border-radius:12px; padding:12px;
+  background:var(--surface-2);
+}
+
+/* grid utilitária */
+.grid{ display:grid; gap:12px }
+
+/* chips / badges / pills */
+.tags{ display:flex; gap:6px; flex-wrap:wrap }
+.tag, .chip{
+  background:#22222a; color:#cfcfd6; border:1px solid #2a2a33;
+  padding:4px 8px; border-radius:999px; font-size:12px;
+}
+.pill{
+  padding:2px 8px; border-radius:999px; background:#22222a;
+  border:1px solid #2a2a33; font-size:11px; color:#c9c9d1;
+}
+
+.badge{
+  padding:3px 8px; border-radius:999px; font-size:12px; border:1px solid var(--line);
+}
+.badge-blue   { background: rgba(51,132,255,.12) }
+.badge-amber  { background: rgba(255,193,7,.12) }
+.badge-green  { background: rgba(76,175,80,.12) }
+.badge-violet { background: rgba(156,39,176,.12) }
+.badge-gray   { background: rgba(158,158,158,.15) }
+
+/* ======= card genérico legado ======= */
+.card .top{ display:flex; justify-content:space-between; gap:8px }
+.muted{ color:var(--muted); font-size:12px }
+.actions{ display:flex; gap:6px; flex-wrap:wrap }
+.footer{ margin-top:8px; display:flex; justify-content:space-between; align-items:center }
+
+/* ======= formulários ======= */
 .form-grid{
-  display:grid;
-  gap:10px;
-  grid-template-columns: 1fr 1fr;
+  display:grid; gap:10px; grid-template-columns: 1fr 1fr;
 }
 @media (max-width: 720px){
   .form-grid{ grid-template-columns: 1fr; }
 }
+
+/* ======= tabela ======= */
+.table{ width:100%; border-collapse:collapse; font-size:14px }
+.table th, .table td{
+  padding:10px 12px; border-bottom:1px solid var(--line); text-align:left;
+}
+.table thead th{
+  color:var(--muted); font-weight:600; background:#18181e; position:sticky; top:0; z-index:1;
+}
+.table tr:hover td{ background:rgba(255,255,255,.02) }
+.table th[title]{ cursor:pointer; user-select:none }
+
+/* ======= barra (relatórios) ======= */
+.bar{
+  height:10px; background:var(--surface-2); border:1px solid var(--line);
+  border-radius:999px; overflow:hidden; box-shadow:inset 0 1px 0 rgba(0,0,0,.2);
+}
+.bar > .fill{
+  height:100%; background:linear-gradient(90deg, var(--accent), rgba(255,255,255,.12));
+}
+
+/* ======= focos acessíveis ======= */
+:focus-visible{
+  outline:2px solid rgba(255,71,71,.6);
+  outline-offset:2px;
+}
+
+/* ======= utilidades ======= */
+.pill--accent{
+  background:rgba(255,71,71,.12); border-color:rgba(255,71,71,.35); color:#fff;
+}
+.hidden{ display:none !important }
