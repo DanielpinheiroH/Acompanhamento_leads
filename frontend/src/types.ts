@@ -10,8 +10,7 @@ export interface Lead {
   etapa: Etapa
   gestor?: string | null
   executivo?: string | null
-  sla_horas_atendimento?: number | null
-  tags?: string | null
+  // sla_horas_atendimento REMOVIDO
 
   // 👇 novos
   cargo?: string | null

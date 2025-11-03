@@ -5,6 +5,28 @@ import LeadCard from '../components/LeadCard'
 import Modal from '../components/Modal'
 import EditLeadModal from '../components/EditLeadModal'
 
+const EXECUTIVOS = [
+  'CAIO',
+  'CAROL',
+  'JULIANA',
+  'JANAINA',
+  'LORENA FERNADES',
+  'LEILA',
+  'FLAVIA',
+  'RAFAEL RODRIGO',
+  'RODRIGO',
+  'FLAVIO',
+] as const
+
+const GESTOR_FIXO = 'RAFAEL AUGUSTO'
+
+function formatLeadTitle(l?: Lead | null) {
+  if (!l) return ''
+  const nome = l.nome?.trim() || ''
+  const empresa = l.empresa?.trim()
+  return empresa ? `${nome} — ${empresa}` : nome
+}
+
 export default function StageBase({
   etapa,
   registerMode, // 'encaminhar' | 'atender' | 'vender' | 'none'
@@ -24,10 +46,14 @@ export default function StageBase({
 
   // Registrar / Perder (contextuais)
   const [open, setOpen] = useState<null | { type:'register'|'lose', lead: Lead }>(null)
-  const [gestor, setGestor] = useState(''); const [executivo, setExecutivo] = useState(''); const [sla, setSla] = useState<number>(24)
+  const [gestor, setGestor] = useState(GESTOR_FIXO)
+  const [executivo, setExecutivo] = useState<string>(EXECUTIVOS[0])
   const [attDesc, setAttDesc] = useState('Contato inicial')
-  const [valor, setValor] = useState('3500'); const [produto, setProduto] = useState('Plano'); const [status, setStatus] = useState('pago')
-  const [motivo, setMotivo] = useState('Sem orçamento'); const [observacao, setObservacao] = useState('')
+  const [valor, setValor] = useState('3500')
+  const [produto, setProduto] = useState('Plano')
+  const [status, setStatus] = useState('pago')
+  const [motivo, setMotivo] = useState('Sem orçamento')
+  const [observacao, setObservacao] = useState('')
 
   async function load(search?: string) {
     setLoading(true)
@@ -50,7 +76,10 @@ export default function StageBase({
   // abrir modais
   function openEditLead(l: Lead) { setEditing(l); setOpenEdit(true) }
   function registerLead(l: Lead) {
-    if (registerMode === 'encaminhar') { setGestor(l.gestor || ''); setExecutivo(l.executivo || ''); setSla(l.sla_horas_atendimento ?? 24) }
+    if (registerMode === 'encaminhar') {
+      setGestor(GESTOR_FIXO)
+      setExecutivo(l.executivo || EXECUTIVOS[0])
+    }
     if (registerMode === 'atender') { setAttDesc('Contato inicial') }
     if (registerMode === 'vender') { setValor('3500'); setProduto('Plano'); setStatus('pago') }
     setOpen({ type:'register', lead:l })
@@ -61,7 +90,7 @@ export default function StageBase({
   async function submitRegister() {
     if (!open) return
     if (registerMode === 'encaminhar') {
-      await forwardLead(open.lead.id, { gestor, executivo, sla_horas_atendimento: Number(sla || 24) })
+      await forwardLead(open.lead.id, { gestor: GESTOR_FIXO, executivo })
     } else if (registerMode === 'atender') {
       await attendLead(open.lead.id, { tipo:'WhatsApp', descricao: attDesc || undefined })
     } else if (registerMode === 'vender') {
@@ -104,9 +133,9 @@ export default function StageBase({
       <Modal
         open={!!open && open.type==='register'}
         title={
-          registerMode==='encaminhar' ? `Encaminhar — ${open?.lead.nome || ''}` :
-          registerMode==='atender' ? `Registrar atendimento — ${open?.lead.nome || ''}` :
-          registerMode==='vender' ? `Registrar venda — ${open?.lead.nome || ''}` : 'Registrar'
+          registerMode==='encaminhar' ? `Encaminhar — ${formatLeadTitle(open?.lead)}` :
+          registerMode==='atender' ? `Registrar atendimento — ${formatLeadTitle(open?.lead)}` :
+          registerMode==='vender' ? `Registrar venda — ${formatLeadTitle(open?.lead)}` : 'Registrar'
         }
         onClose={()=>setOpen(null)}
         onSubmit={submitRegister}
@@ -118,18 +147,39 @@ export default function StageBase({
       >
         {registerMode==='encaminhar' && (
           <>
-            <label>Gestor<br/><input className="input" value={gestor} onChange={e=>setGestor(e.target.value)} /></label>
-            <label>Executivo<br/><input className="input" value={executivo} onChange={e=>setExecutivo(e.target.value)} /></label>
-            <label>SLA (horas)<br/><input className="input" type="number" value={sla} onChange={e=>setSla(Number(e.target.value))} /></label>
+            <label>Gestor<br/>
+              <input className="input" value={GESTOR_FIXO} disabled />
+            </label>
+
+            <label>Executivo<br/>
+              <select className="input" value={executivo} onChange={e=>setExecutivo(e.target.value)}>
+                {EXECUTIVOS.map((ex) => (
+                  <option key={ex} value={ex}>{ex}</option>
+                ))}
+              </select>
+            </label>
           </>
         )}
+
         {registerMode==='atender' && (
-          <label>Descrição do atendimento<br/><input className="input" value={attDesc} onChange={e=>setAttDesc(e.target.value)} placeholder="Ex.: Mensagem inicial enviada" /></label>
+          <label>Descrição do atendimento<br/>
+            <input
+              className="input"
+              value={attDesc}
+              onChange={e=>setAttDesc(e.target.value)}
+              placeholder="Ex.: Mensagem inicial enviada"
+            />
+          </label>
         )}
+
         {registerMode==='vender' && (
           <>
-            <label>Valor (R$)<br/><input className="input" value={valor} onChange={e=>setValor(e.target.value)} placeholder="3500" /></label>
-            <label>Produto (opcional)<br/><input className="input" value={produto} onChange={e=>setProduto(e.target.value)} placeholder="Plano" /></label>
+            <label>Valor (R$)<br/>
+              <input className="input" value={valor} onChange={e=>setValor(e.target.value)} placeholder="3500" />
+            </label>
+            <label>Produto (opcional)<br/>
+              <input className="input" value={produto} onChange={e=>setProduto(e.target.value)} placeholder="Plano" />
+            </label>
             <label>Status pagamento<br/>
               <select className="input" value={status} onChange={e=>setStatus(e.target.value)}>
                 <option value="pago">pago</option>
@@ -144,7 +194,7 @@ export default function StageBase({
       {/* Modal perder (só na etapa Atendido) */}
       <Modal
         open={!!open && open.type==='lose'}
-        title={`Marcar como perdido — ${open?.lead.nome || ''}`}
+        title={`Marcar como perdido — ${formatLeadTitle(open?.lead)}`}
         onClose={()=>setOpen(null)}
         onSubmit={submitLose}
         submitLabel="Confirmar"

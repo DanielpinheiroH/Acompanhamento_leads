@@ -18,12 +18,11 @@ export default function CreateLeadModal({ open, onClose, onCreated }: Props) {
   const [empresa, setEmpresa] = useState('')
   const [origem, setOrigem] = useState('')
   const [tags, setTags] = useState('')
-  const [sla, setSla] = useState<number | ''>(24)
 
   // 👇 novos campos
   const [cargo, setCargo] = useState('')
   const [produto, setProduto] = useState('')
-  const [dataDesejada, setDataDesejada] = useState('')     // YYYY-MM-DD
+  const [dataDesejada, setDataDesejada] = useState('')       // YYYY-MM-DD
   const [horarioDesejado, setHorarioDesejado] = useState('') // HH:MM
 
   // sugestões
@@ -34,7 +33,9 @@ export default function CreateLeadModal({ open, onClose, onCreated }: Props) {
 
   useEffect(() => {
     if (!open) return
-    API.get<string[]>('/origens').then(r => setOrigens(r.data ?? [])).catch(() => {})
+    API.get<string[]>('/origens')
+      .then(r => setOrigens(r.data ?? []))
+      .catch(() => {})
   }, [open])
 
   function reset() {
@@ -44,7 +45,6 @@ export default function CreateLeadModal({ open, onClose, onCreated }: Props) {
     setEmpresa('')
     setOrigem('')
     setTags('')
-    setSla(24)
     setCargo('')
     setProduto('')
     setDataDesejada('')
@@ -65,8 +65,7 @@ export default function CreateLeadModal({ open, onClose, onCreated }: Props) {
         empresa: empresa.trim() || undefined,
         origem: origem.trim() || undefined,
         tags: tags.trim() || undefined,
-        sla_horas_atendimento: typeof sla === 'number' ? sla : 24,
-        // 👇 envia os novos campos
+        // 👇 novos campos
         cargo: cargo.trim() || undefined,
         produto_desejado: produto.trim() || undefined,
         data_desejada: dataDesejada || undefined,
@@ -114,10 +113,6 @@ export default function CreateLeadModal({ open, onClose, onCreated }: Props) {
 
         <label>Tags (separadas por vírgula)<br/>
           <input className="input" value={tags} onChange={e=>setTags(e.target.value)} placeholder="prioridade, vip, ..." />
-        </label>
-
-        <label>SLA (horas para atendimento)<br/>
-          <input className="input" type="number" min={1} value={sla} onChange={e=>setSla(Number(e.target.value) || '')} />
         </label>
 
         {/* ====== Novos campos ====== */}
